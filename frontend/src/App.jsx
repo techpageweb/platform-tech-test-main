@@ -99,7 +99,7 @@ const App = () => {
         if (errData.errors) {
           // Map express-validator's array format ({ path, msg }) to our errors object
           const serverErrors = {};
-          errData.errors.forEach((e) => { serverErrors[e.path] = e.msg; });
+          errData.errors.forEach(({ path: field, msg }) => { serverErrors[field] = msg; });
           setFieldErrors(serverErrors);
         } else {
           setError(errData.error || 'Submission failed');
