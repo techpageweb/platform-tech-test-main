@@ -1,18 +1,73 @@
 import React, { useState } from 'react';
 import DropZone from './components/DropZone';
 
+// Must match backend allowlist
+const ALLOWED_MIME_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+  'application/pdf',
+  'text/plain',
+];
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+
+// Validate all fields and return an errors object (empty = valid)
+const validateFields = (formData, file) => {
+  const errors = {};
+  if (!formData.name.trim()) {
+    errors.name = 'Name is required';
+  } else if (formData.name.trim().length < 2) {
+    errors.name = 'Name must be at least 2 characters';
+  } else if (formData.name.length > 100) {
+    errors.name = 'Name must be 100 characters or fewer';
+  }
+  if (!formData.message.trim()) {
+    errors.message = 'Message is required';
+  } else if (formData.message.trim().length < 5) {
+    errors.message = 'Message must be at least 5 characters';
+  } else if (formData.message.length > 500) {
+    errors.message = 'Message must be 500 characters or fewer';
+  }
+  if (file) {
+    if (!ALLOWED_MIME_TYPES.includes(file.type)) {
+      errors.file = 'File type not allowed. Accepted: images, PDF, plain text.';
+    } else if (file.size > MAX_FILE_SIZE_BYTES) {
+      errors.file = 'File must be 5MB or smaller';
+    }
+  }
+  return errors;
+};
+
 const App = () => {
   // Form field values, selected file, submission response, error message, and loading state
   const [formData, setFormData] = useState({ name: '', message: '' });
   const [file, setFile] = useState(null);
   const [response, setResponse] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Keep formData in sync with whichever input changed
+  // Keep formData in sync with whichever input changed, and clear its field error
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+    if (fieldErrors[name]) setFieldErrors((prev) => ({ ...prev, [name]: undefined }));
+  };
+
+  // Validate a single field on blur so the user gets feedback as they tab through the form
+  const handleBlur = (e) => {
+    const errs = validateFields(formData, file);
+    if (errs[e.target.name]) {
+      setFieldErrors((prev) => ({ ...prev, [e.target.name]: errs[e.target.name] }));
+    }
+  };
+
+  const handleFileSelect = (selected) => {
+    setFile(selected);
+    // Validate the file immediately so the user knows before hitting submit
+    const errs = validateFields(formData, selected);
+    setFieldErrors((prev) => ({ ...prev, file: errs.file }));
   };
 
   // POST form data and file to the backend as multipart/form-data.
@@ -22,6 +77,14 @@ const App = () => {
     e.preventDefault();
     setError(null);
     setResponse(null);
+
+    // Run full client-side validation before sending anything to the server
+    const errs = validateFields(formData, file);
+    if (Object.keys(errs).length) {
+      setFieldErrors(errs);
+      return;
+    }
+
     setIsLoading(true);
     try {
       const body = new FormData();
@@ -30,6 +93,20 @@ const App = () => {
       if (file) body.append('file', file);
 
       const res = await fetch('/api/submit', { method: 'POST', body });
+
+      if (!res.ok) {
+        const errData = await res.json();
+        if (errData.errors) {
+          // Map express-validator's array format ({ path, msg }) to our errors object
+          const serverErrors = {};
+          errData.errors.forEach((e) => { serverErrors[e.path] = e.msg; });
+          setFieldErrors(serverErrors);
+        } else {
+          setError(errData.error || 'Submission failed');
+        }
+        return;
+      }
+
       const data = await res.json();
       setResponse(data);
     } catch (err) {
@@ -59,12 +136,17 @@ const App = () => {
               name="name"
               value={formData.name}
               onChange={handleChange}
+              onBlur={handleBlur}
               aria-required="true"
-              // Link input to the error message so screen readers announce it on focus
-              aria-describedby={error ? 'form-error' : undefined}
-              className="border border-gray-300 rounded-lg px-3 py-2 text-sm transition-shadow duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent hover:border-gray-400"
+              aria-invalid={!!fieldErrors.name}
+              // Link input to its own error message for screen readers
+              aria-describedby={fieldErrors.name ? 'name-error' : undefined}
+              className={`border rounded-lg px-3 py-2 text-sm transition-shadow duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent hover:border-gray-400 ${fieldErrors.name ? 'border-red-400' : 'border-gray-300'}`}
               placeholder="Your name"
             />
+            {fieldErrors.name && (
+              <p id="name-error" role="alert" className="text-xs text-red-600">{fieldErrors.name}</p>
+            )}
           </div>
 
           <div className="flex flex-col gap-1">
@@ -75,16 +157,29 @@ const App = () => {
               name="message"
               value={formData.message}
               onChange={handleChange}
+              onBlur={handleBlur}
               aria-required="true"
-              aria-describedby={error ? 'form-error' : undefined}
-              className="border border-gray-300 rounded-lg px-3 py-2 text-sm transition-shadow duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent hover:border-gray-400"
+              aria-invalid={!!fieldErrors.message}
+              aria-describedby={fieldErrors.message ? 'message-error' : undefined}
+              className={`border rounded-lg px-3 py-2 text-sm transition-shadow duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent hover:border-gray-400 ${fieldErrors.message ? 'border-red-400' : 'border-gray-300'}`}
               placeholder="Your message"
             />
+            {fieldErrors.message && (
+              <p id="message-error" role="alert" className="text-xs text-red-600">{fieldErrors.message}</p>
+            )}
           </div>
 
           <div className="flex flex-col gap-1">
             <span className="text-sm font-medium text-gray-600">File</span>
-            <DropZone file={file} onFileSelect={setFile} />
+            <DropZone
+              file={file}
+              onFileSelect={handleFileSelect}
+              accept={ALLOWED_MIME_TYPES.join(',')}
+              hasError={!!fieldErrors.file}
+            />
+            {fieldErrors.file && (
+              <p id="file-error" role="alert" className="text-xs text-red-600">{fieldErrors.file}</p>
+            )}
           </div>
 
           {/* aria-busy signals to assistive technology that the action is in progress */}
@@ -111,7 +206,7 @@ const App = () => {
           </button>
         </form>
 
-        {/* role="alert" causes screen readers to announce the error immediately */}
+        {/* General network/server error — distinct from per-field errors above */}
         {error && (
           <p
             id="form-error"

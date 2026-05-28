@@ -4,7 +4,9 @@ import React, { useRef, useState } from 'react';
 // Props:
 //   file         – currently selected File object (or null)
 //   onFileSelect – called with the new File when the user picks one
-const DropZone = ({ file, onFileSelect }) => {
+//   accept       – comma-separated MIME types passed to the file input (e.g. "image/jpeg,application/pdf")
+//   hasError     – highlights the border red when true
+const DropZone = ({ file, onFileSelect, accept, hasError }) => {
   const inputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -27,6 +29,14 @@ const DropZone = ({ file, onFileSelect }) => {
     if (selected) onFileSelect(selected);
   };
 
+  // Border and background colour depends on drag state, error state, and whether a file is selected
+  const stateClasses = (() => {
+    if (hasError) return 'border-red-400 bg-red-50 text-red-600';
+    if (isDragging) return 'border-blue-400 bg-blue-50 text-blue-600';
+    if (file) return 'border-green-400 bg-green-50 text-green-700';
+    return 'border-gray-300 bg-gray-50 text-gray-500 hover:border-gray-400 hover:bg-gray-100';
+  })();
+
   return (
     <div
       onClick={() => inputRef.current.click()}
@@ -39,22 +49,14 @@ const DropZone = ({ file, onFileSelect }) => {
       role="button"
       tabIndex={0}
       aria-label={file ? `Selected file: ${file.name}. Press Enter to change.` : 'Click or drag and drop a file to upload'}
-      className={`
-        flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed
-        px-4 py-6 text-sm cursor-pointer select-none transition-colors duration-200
-        focus:outline-none focus:ring-2 focus:ring-blue-500
-        ${isDragging
-          ? 'border-blue-400 bg-blue-50 text-blue-600'
-          : file
-            ? 'border-green-400 bg-green-50 text-green-700'
-            : 'border-gray-300 bg-gray-50 text-gray-500 hover:border-gray-400 hover:bg-gray-100'
-        }
-      `}
+      aria-describedby="file-error"
+      className={`flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-sm cursor-pointer select-none transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 ${stateClasses}`}
     >
       {/* Hidden input — click is forwarded from the visible div */}
       <input
         ref={inputRef}
         type="file"
+        accept={accept}
         onChange={handleChange}
         className="hidden"
         aria-hidden="true"
