@@ -51,14 +51,20 @@ const upload = multer({
 const fieldValidators = [
   body('name')
     .trim()
-    .notEmpty().withMessage('Name is required')
-    .isLength({ min: 2 }).withMessage('Name must be at least 2 characters')
-    .isLength({ max: 100 }).withMessage('Name must be 100 characters or fewer'),
+    .notEmpty()
+    .withMessage('Name is required')
+    .isLength({ min: 2 })
+    .withMessage('Name must be at least 2 characters')
+    .isLength({ max: 100 })
+    .withMessage('Name must be 100 characters or fewer'),
   body('message')
     .trim()
-    .notEmpty().withMessage('Message is required')
-    .isLength({ min: 5 }).withMessage('Message must be at least 5 characters')
-    .isLength({ max: 500 }).withMessage('Message must be 500 characters or fewer'),
+    .notEmpty()
+    .withMessage('Message is required')
+    .isLength({ min: 5 })
+    .withMessage('Message must be at least 5 characters')
+    .isLength({ max: 500 })
+    .withMessage('Message must be 500 characters or fewer'),
 ];
 
 const app = express();
@@ -72,7 +78,7 @@ app.post('/api/submit', upload.single('file'), fieldValidators, (req, res) => {
     return res.status(422).json({ errors: errors.array() });
   }
 
-  res.json({
+  return res.json({
     name: req.body.name,
     message: req.body.message,
     filePath: req.file ? path.relative(process.cwd(), req.file.path) : null,
@@ -85,7 +91,7 @@ app.use((err, req, res, next) => {
   if (err instanceof multer.MulterError || err.message?.startsWith('File type')) {
     return res.status(400).json({ error: err.message });
   }
-  next(err);
+  return next(err);
 });
 
 // eslint-disable-next-line no-console

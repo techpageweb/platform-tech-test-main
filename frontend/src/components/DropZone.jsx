@@ -1,12 +1,13 @@
 import React, { useRef, useState } from 'react';
+import PropTypes from 'prop-types';
 
 // Accepts a single file via click-to-browse or drag and drop.
-// Props:
-//   file         – currently selected File object (or null)
-//   onFileSelect – called with the new File when the user picks one
-//   accept       – comma-separated MIME types passed to the file input (e.g. "image/jpeg,application/pdf")
-//   hasError     – highlights the border red when true
-const DropZone = ({ file, onFileSelect, accept, hasError }) => {
+const DropZone = ({
+  file,
+  onFileSelect,
+  accept,
+  hasError,
+}) => {
   const inputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -37,6 +38,10 @@ const DropZone = ({ file, onFileSelect, accept, hasError }) => {
     return 'border-gray-300 bg-gray-50 text-gray-500 hover:border-gray-400 hover:bg-gray-100';
   })();
 
+  const ariaLabel = file
+    ? `Selected file: ${file.name}. Press Enter to change.`
+    : 'Click or drag and drop a file to upload';
+
   return (
     <div
       onClick={() => inputRef.current.click()}
@@ -48,7 +53,7 @@ const DropZone = ({ file, onFileSelect, accept, hasError }) => {
       onKeyDown={(e) => e.key === 'Enter' && inputRef.current.click()}
       role="button"
       tabIndex={0}
-      aria-label={file ? `Selected file: ${file.name}. Press Enter to change.` : 'Click or drag and drop a file to upload'}
+      aria-label={ariaLabel}
       aria-describedby="file-error"
       className={`flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-sm cursor-pointer select-none transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 ${stateClasses}`}
     >
@@ -75,6 +80,19 @@ const DropZone = ({ file, onFileSelect, accept, hasError }) => {
       )}
     </div>
   );
+};
+
+DropZone.propTypes = {
+  file: PropTypes.instanceOf(File),
+  onFileSelect: PropTypes.func.isRequired,
+  accept: PropTypes.string,
+  hasError: PropTypes.bool,
+};
+
+DropZone.defaultProps = {
+  file: null,
+  accept: undefined,
+  hasError: false,
 };
 
 export default DropZone;
