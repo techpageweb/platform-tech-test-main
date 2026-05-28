@@ -10,6 +10,10 @@ module.exports = {
         ecmaVersion: 'latest',
         sourceType: 'module',
       },
+      rules: {
+        // Node.js ESM requires explicit .js extensions on relative imports
+        'import/extensions': ['error', 'ignorePackages', { js: 'always' }],
+      },
     },
 
     // Frontend — React (includes vite.config.js which uses ESM imports)
@@ -40,6 +44,28 @@ module.exports = {
         // @tailwindcss/vite uses package.json exports that the ESLint import resolver
         // cannot statically analyse — the package is installed and resolves correctly at runtime
         'import/no-unresolved': ['error', { ignore: ['@tailwindcss/vite'] }],
+        // Vite resolves imports without extensions; enforcing them is unnecessary here
+        'import/extensions': 'off',
+      },
+    },
+
+    // Root config and setup files — parse as ESM, no rule enforcement needed
+    {
+      files: ['*.config.js', '*.setup.js'],
+      env: { node: true },
+      parserOptions: {
+        ecmaVersion: 'latest',
+        sourceType: 'module',
+      },
+    },
+
+    // Test files — allow importing from devDependencies (vitest, testing-library, supertest)
+    {
+      files: ['**/__tests__/**/*.{js,jsx}', '**/*.test.{js,jsx}', 'vitest.setup.js'],
+      rules: {
+        'import/no-extraneous-dependencies': ['error', { devDependencies: true }],
+        // Test imports use extensions consistently; off to avoid conflicts
+        'import/extensions': 'off',
       },
     },
   ],
