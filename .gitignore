@@ -1,3 +1,5 @@
 node_modules
 .env
 .vs
+backend/uploads/*
+!backend/uploads/.gitkeep
