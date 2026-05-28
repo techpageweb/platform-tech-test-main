@@ -119,3 +119,27 @@ npm run lint:fix
 | `backend/src/__tests__/submit.test.js` | Node | API validation, file upload, error responses |
 | `frontend/src/__tests__/App.test.jsx` | jsdom | Form rendering, client validation, submission flows |
 | `frontend/src/__tests__/components/DropZone.test.jsx` | jsdom | File selection, drag and drop, styling states |
+
+---
+
+## AI Agent Commands
+
+Claude Code skills are stored in `.claude/commands/` as markdown files. Each file becomes a slash command available in any Claude Code session opened in this repository.
+
+### `/lint`
+
+**File:** `.claude/commands/lint.md`
+
+Runs ESLint across the entire project, automatically fixes all fixable violations, and produces a structured report. Invoke it by typing `/lint` in the Claude Code prompt.
+
+**What it does:**
+1. Runs `npm run lint` to capture a baseline of all current violations
+2. Runs `npm run lint:fix` to auto-fix everything ESLint can resolve automatically
+3. Runs `git diff` to record exactly what changed
+4. Re-runs `npm run lint` to identify any violations that require manual intervention
+5. Outputs a formatted **Lint Report** with three sections:
+   - **Issues Found** — the baseline violations grouped by file
+   - **Auto-fixed Changes** — per-file diff of what was changed and why
+   - **Remaining Issues** — any violations that could not be auto-fixed, with file, line, rule name, and suggested action
+
+If no violations are found at the baseline scan, the skill exits early with a clean status message.
