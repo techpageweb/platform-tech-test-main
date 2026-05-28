@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import DropZone from './components/DropZone';
 
 const App = () => {
-  // Form field values, submission response, error message, and loading state
+  // Form field values, selected file, submission response, error message, and loading state
   const [formData, setFormData] = useState({ name: '', message: '' });
+  const [file, setFile] = useState(null);
   const [response, setResponse] = useState(null);
   const [error, setError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -13,18 +15,21 @@ const App = () => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  // POST form data to the backend and store the echoed response
+  // POST form data and file to the backend as multipart/form-data.
+  // Content-Type is intentionally omitted — the browser sets it automatically
+  // with the correct multipart boundary when using FormData.
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
     setResponse(null);
     setIsLoading(true);
     try {
-      const res = await fetch('/api/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
+      const body = new FormData();
+      body.append('name', formData.name);
+      body.append('message', formData.message);
+      if (file) body.append('file', file);
+
+      const res = await fetch('/api/submit', { method: 'POST', body });
       const data = await res.json();
       setResponse(data);
     } catch (err) {
@@ -75,6 +80,11 @@ const App = () => {
               className="border border-gray-300 rounded-lg px-3 py-2 text-sm transition-shadow duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent hover:border-gray-400"
               placeholder="Your message"
             />
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <span className="text-sm font-medium text-gray-600">File</span>
+            <DropZone file={file} onFileSelect={setFile} />
           </div>
 
           {/* aria-busy signals to assistive technology that the action is in progress */}
