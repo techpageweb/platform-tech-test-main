@@ -1,5 +1,6 @@
 module.exports = {
   root: true,
+  ignorePatterns: ['coverage/'],
   overrides: [
     // Backend — Node.js ESM
     {
