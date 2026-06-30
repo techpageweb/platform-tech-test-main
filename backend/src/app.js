@@ -77,7 +77,7 @@ app.post('/api/submit', upload.single('file'), fieldValidators, (req, res) => {
   return res.json({
     name: req.body.name,
     message: req.body.message,
-    filePath: req.file ? path.relative(process.cwd(), req.file.path) : null,
+    filePath: req.file ? path.relative(process.cwd(), req.file.path).split(path.sep).join('/') : null,
   });
 });
 
